@@ -24,8 +24,8 @@ npm run dev
 
 Сайт остаётся статическим. Отдельный Worker обращается к публичному Enka API: страницы GitHub Pages не могут делать этот запрос напрямую из-за CORS. Ручной редактор и экспорт работают и без настроенного импорта.
 
-1. Войдите в Cloudflare через `npx wrangler login`. Из корня репозитория выполните `npx wrangler deploy --config worker/wrangler.toml`.
-2. Проверьте `ALLOWED_ORIGINS` в `worker/wrangler.toml`: по умолчанию там `https://fabio-longo.github.io`. Для другого сайта добавьте его origin (схема + хост, без пути и без завершающего `/`). Несколько origin разделяются запятыми.
+1. Проверьте `ALLOWED_ORIGINS` в `worker/wrangler.toml`: по умолчанию там `https://fabio-longo.github.io`. Для другого сайта добавьте его origin (схема + хост, без пути и без завершающего `/`). Несколько origin разделяются запятыми.
+2. Войдите в Cloudflare через `npx wrangler login`. Из корня репозитория выполните `npx wrangler deploy --config worker/wrangler.toml`. При изменении списка origin повторите деплой Worker.
 3. В GitHub → **Settings → Secrets and variables → Actions → Variables** создайте переменную репозитория `VITE_SHOWCASE_API_URL` со значением origin опубликованного Worker, например `https://gcsim-showcase.example.workers.dev` (без `/api/showcase`). Это публичный адрес, не секрет.
 4. Запустите заново workflow **Deploy to GitHub Pages**: Vite читает переменную во время сборки.
 

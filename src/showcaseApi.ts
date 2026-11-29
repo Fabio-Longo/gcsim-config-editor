@@ -14,7 +14,7 @@ export function getShowcaseEndpoint(configured: string | undefined): string | nu
 }
 
 export class ShowcaseApiError extends Error {
-  constructor(readonly code: "invalid_uid" | "empty" | "not_found" | "rate_limited" | "upstream") { super(code); }
+  constructor(readonly code: "invalid_uid" | "empty" | "profile_unavailable" | "not_found" | "rate_limited" | "upstream") { super(code); }
 }
 
 export async function fetchShowcase(base: string, uid: string, signal?: AbortSignal): Promise<unknown[]> {
@@ -23,7 +23,7 @@ export async function fetchShowcase(base: string, uid: string, signal?: AbortSig
   const body = await response.json().catch(() => null);
   if (response.ok && Array.isArray(body?.avatars)) return body.avatars;
   if (response.status === 429) throw new ShowcaseApiError("rate_limited");
-  if (response.status === 404) throw new ShowcaseApiError(body?.error === "empty" ? "empty" : "not_found");
+  if (response.status === 404) throw new ShowcaseApiError(body?.error === "empty" || body?.error === "profile_unavailable" ? body.error : "not_found");
   if (response.status === 400 && body?.error === "invalid_uid") throw new ShowcaseApiError("invalid_uid");
   throw new ShowcaseApiError("upstream");
 }

@@ -47,6 +47,33 @@ for (const [upstream, want, code] of [[404, 404, "not_found"], [429, 429, "rate_
   });
 }
 
+test("reuses Enka TTL across callers without caching their CORS headers", async (t) => {
+  const entries = new Map();
+  globalThis.caches = {default: {
+    async match(key) { return entries.get(key.url)?.clone(); },
+    async put(key, value) { entries.set(key.url, value.clone()); },
+  }};
+  t.after(() => { delete globalThis.caches; });
+  const upstream = t.mock.method(globalThis, "fetch", async () => Response.json({ttl: 42, playerInfo: {}}));
+  const other = "https://custom.example";
+  const a = await request(route);
+  const b = await worker.fetch(new Request(`https://worker.example${route}?ignored=1`, {headers:{Origin:other}}), {ALLOWED_ORIGINS:other});
+  assert.equal(a.status,404);
+  assert.equal(b.status,404);
+  assert.deepEqual(await b.json(), {error:"empty"});
+  assert.equal(b.headers.get("Access-Control-Allow-Origin"),other);
+  assert.equal(upstream.mock.callCount(),1);
+});
+
+for (const [status, body, want] of [[400, "wrong_uid", "invalid_uid"], [404, "profile_unavailable", "profile_unavailable"]]) {
+  test(`preserves the upstream ${body} distinction`, async (t) => {
+    t.mock.method(globalThis, "fetch", async () => Response.json({code: body}, {status}));
+    const response = await request(route);
+    assert.equal(response.status, status);
+    assert.deepEqual(await response.json(), {error:want});
+  });
+}
+
 test("distinguishes a hidden or empty showcase from a malformed upstream payload", async (t) => {
   t.mock.method(globalThis, "fetch", async () => Response.json({playerInfo: {}}));
   assert.deepEqual(await (await request(route)).json(), {error: "empty"});
