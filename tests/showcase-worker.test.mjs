@@ -27,7 +27,7 @@ test("answers GET preflight", async () => {
 test("requests the fixed Enka URL and drops player metadata", async (t) => {
   t.mock.method(globalThis, "fetch", async (url, init) => {
     assert.equal(String(url), "https://enka.network/api/uid/618285856/");
-    assert.equal(init.redirect, "error");
+    assert.equal(init.redirect, "manual");
     assert.ok(init.signal instanceof AbortSignal);
     return Response.json({ttl: 42, playerInfo: {nickname: "not imported"}, avatarInfoList: [{avatarId: 10000021, fightPropMap: {1: 999}}]});
   });
@@ -35,6 +35,14 @@ test("requests the fixed Enka URL and drops player metadata", async (t) => {
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {avatars: [{avatarId: 10000021}]});
   assert.equal(response.headers.get("Cache-Control"), "private, max-age=42");
+});
+
+test("rejects an upstream redirect without fetching the new location", async (t) => {
+  const upstream = t.mock.method(globalThis, "fetch", async () => Response.redirect("https://other.example/data", 302));
+  const response = await request(route);
+  assert.equal(response.status, 502);
+  assert.deepEqual(await response.json(), {error: "upstream"});
+  assert.equal(upstream.mock.callCount(), 1);
 });
 
 for (const [upstream, want, code] of [[404, 404, "not_found"], [429, 429, "rate_limited"], [500, 502, "upstream"], [200, 502, "upstream"]]) {
