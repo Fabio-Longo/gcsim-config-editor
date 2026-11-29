@@ -1,0 +1,6 @@
+name = "gcsim-showcase"
+main = "src/index.mjs"
+compatibility_date = "2025-01-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://fabio-longo.github.io"

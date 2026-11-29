@@ -37,6 +37,7 @@ export interface State {
 export type Action =
   | { type: "setChar"; slot: number; key: string | null }
   | { type: "updateChar"; slot: number; patch: Partial<CharConfig> }
+  | { type: "importShowcase"; builds: CharConfig[] }
   | { type: "addNode"; containerId: string; node: RNode }
   | { type: "updateNode"; id: string; patch: Partial<RNode> }
   | { type: "removeNode"; id: string }
@@ -78,8 +79,24 @@ export function newCharConfig(info: CharInfo): CharConfig {
   };
 }
 
-function reducer(state: State, a: Action): State {
+/** The same atomic capacity check is used by the preview and reducer. */
+export function importShowcaseTeam(team: State["team"], builds: CharConfig[]): State["team"] | null {
+  const next = [...team];
+  for (const build of builds) {
+    const existing = next.findIndex((char) => char?.key === build.key);
+    const slot = existing >= 0 ? existing : next.indexOf(null);
+    if (slot < 0) return null;
+    next[slot] = build;
+  }
+  return next;
+}
+
+export function reducer(state: State, a: Action): State {
   switch (a.type) {
+    case "importShowcase": {
+      const team = importShowcaseTeam(state.team, a.builds);
+      return team && a.builds.length ? { ...state, team } : state;
+    }
     case "setChar": {
       const old = state.team[a.slot];
       const team = [...state.team];
