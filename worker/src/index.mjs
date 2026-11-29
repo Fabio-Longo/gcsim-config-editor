@@ -60,7 +60,8 @@ export default {
     };
     try {
       const response = await fetch(`https://enka.network/api/uid/${uid}/`, {
-        signal: AbortSignal.timeout(8000), redirect: "error",
+        // workerd supports manual redirects; any upstream 3xx fails the response.ok check.
+        signal: AbortSignal.timeout(8000), redirect: "manual",
         headers: { "User-Agent": "gcsim-config-editor/1.0 (github.com/Fabio-Longo/gcsim-config-editor)", Accept: "application/json" },
       });
       if (response.status === 400 || response.status === 404) {
