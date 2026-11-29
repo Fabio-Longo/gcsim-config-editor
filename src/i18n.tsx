@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Messages } from "./locales/en";
+import { showcaseMessages } from "./locales/showcase";
 import { detectLang, isLang, MESSAGES, type Lang } from "./locales";
 
 export { LANGS, type Lang } from "./locales";
@@ -41,7 +42,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const t: I18n["t"] = (key, vars) => {
     const messages = MESSAGES[lang] as Record<string, string>;
-    let s = messages[key] ?? (MESSAGES.en as Record<string, string>)[key] ?? key;
+    const extra: Record<string, string> = lang === "ru" ? showcaseMessages.ru : showcaseMessages.en;
+    let s = messages[key] ?? (MESSAGES.en as Record<string, string>)[key] ?? extra[key] ?? key;
     for (const [k, v] of Object.entries(vars ?? {})) s = s.replace(`{${k}}`, String(v));
     return s;
   };

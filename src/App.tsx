@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { getShowcaseEndpoint } from "./showcaseApi";
 import { CharacterSlot } from "./components/CharacterSlot";
 import { Timeline } from "./components/Timeline";
 import { generateConfig } from "./config";
@@ -6,10 +7,14 @@ import { gcsimSimulatorUrl } from "./gcsim";
 import { LANGS, useI18n, type Lang } from "./i18n";
 import { useAppState, type CharConfig } from "./state";
 
+const ShowcaseImport = lazy(() => import("./components/ShowcaseImport"));
+const showcaseEndpoint = getShowcaseEndpoint(import.meta.env.VITE_SHOWCASE_API_URL);
+
 export function App() {
   const { t, lang, setLang } = useI18n();
   const [state, dispatch] = useAppState();
   const [copied, setCopied] = useState(false);
+  const [showcaseOpen, setShowcaseOpen] = useState(false);
   const config = useMemo(() => generateConfig(state), [state]);
   // Built ahead of the click so the link opens as a plain new tab (no popup blocking).
   const [gcsimUrl, setGcsimUrl] = useState<string | null>(null);
@@ -59,7 +64,15 @@ export function App() {
 
       <main>
         <section>
-          <h2>{t("team")}</h2>
+          <div className="section-head">
+            <h2>{t("team")}</h2>
+            <button className="ghost" onClick={() => setShowcaseOpen(true)}>{t("showcase.open")}</button>
+          </div>
+          {showcaseOpen && <Suspense fallback={<p role="status">{t("showcase.loading")}</p>}>
+            <ShowcaseImport endpoint={showcaseEndpoint} team={state.team}
+              onApply={(builds) => dispatch({ type: "importShowcase", builds })}
+              onClose={() => setShowcaseOpen(false)} />
+          </Suspense>}
           <div className="team">
             {state.team.map((c, i) => (
               <CharacterSlot key={i} slot={i} char={c} taken={taken} dispatch={dispatch} />
